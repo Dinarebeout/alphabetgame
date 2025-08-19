@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeu de l'Alphabet Arabe</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f8ff;
+            font-family: 'Arial', sans-serif;
+        }
+        canvas {
+            border: 2px solid #007bff;
+            background-color: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        #controls {
+            margin-top: 20px;
+            font-size: 1.2em;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+
+    <h1 id="score">Score: 0</h1>
+    <canvas id="gameCanvas" width="600" height="400"></canvas>
+    <div id="controls">Utilisez les flèches ⬅️ et ➡️ pour bouger</div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+
+        // Variables du jeu
+        let score = 0;
+        const arabicAlphabet = [
+            'أ', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص',
+            'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي'
+        ];
+        let letters = [];
+        let gameSpeed = 1;
+
+        // Joueur (l'enfant)
+        const player = {
+            x: canvas.width / 2 - 25,
+            y: canvas.height - 60,
+            width: 50,
+            height: 50,
+            speed: 10,
+            dx: 0
+        };
+
+        // Dessiner le joueur (simplifié comme un carré avec un habit traditionnel)
+        function drawPlayer() {
+            // Corps (Djellaba)
+            ctx.fillStyle = '#8B4513'; // Marron
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+
+            // Capuche
+            ctx.fillStyle = '#A0522D'; // Sienne
+            ctx.fillRect(player.x + 10, player.y - 10, player.width - 20, 15);
+            
+            // Visage simple
+            ctx.fillStyle = '#F5DEB3'; // Blé
+            ctx.fillRect(player.x + 15, player.y + 10, player.width - 30, 15);
+        }
+
+        // Dessiner les lettres
+        function drawLetters() {
+            letters.forEach(letter => {
+                ctx.font = '30px Arial';
+                ctx.fillStyle = '#007bff';
+                ctx.fillText(letter.char, letter.x, letter.y);
+            });
+        }
+
+        // Créer une nouvelle lettre
+        function createLetter() {
+            const char = arabicAlphabet[Math.floor(Math.random() * arabicAlphabet.length)];
+            letters.push({
+                char: char,
+                x: Math.random() * (canvas.width - 20),
+                y: 0,
+                speed: Math.random() * 1 + gameSpeed
+            });
+        }
+
+        // Mettre à jour la position des lettres
+        function updateLetters() {
+            letters.forEach((letter, index) => {
+                letter.y += letter.speed;
+
+                // Si une lettre sort de l'écran par le bas, on la retire
+                if (letter.y > canvas.height) {
+                    letters.splice(index, 1);
+                }
+
+                // Détection de collision
+                if (
+                    player.x < letter.x + 15 &&
+                    player.x + player.width > letter.x &&
+                    player.y < letter.y + 15 &&
+                    player.y + player.height > letter.y
+                ) {
+                    // Si collision, on retire la lettre et on augmente le score
+                    letters.splice(index, 1);
+                    score++;
+                    scoreElement.textContent = `Score: ${score}`;
+                    
+                    // Augmenter la vitesse toutes les 5 lettres
+                    if(score % 5 === 0) {
+                        gameSpeed += 0.2;
+                    }
+                }
+            });
+        }
+
+        // Mettre à jour la position du joueur
+        function movePlayer() {
+            player.x += player.dx;
+
+            // Détection des bords de l'écran
+            if (player.x < 0) {
+                player.x = 0;
+            }
+            if (player.x + player.width > canvas.width) {
+                player.x = canvas.width - player.width;
+            }
+        }
+        
+        // Nettoyer le canvas
+        function clear() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Boucle principale du jeu
+        function update() {
+            clear();
+
+            drawPlayer();
+            drawLetters();
+            
+            updateLetters();
+            movePlayer();
+
+            requestAnimationFrame(update);
+        }
+        
+        // Gérer les contrôles au clavier
+        function keyDown(e) {
+            if (e.key === 'ArrowRight' || e.key === 'Right') {
+                player.dx = player.speed;
+            } else if (e.key === 'ArrowLeft' || e.key === 'Left') {
+                player.dx = -player.speed;
+            }
+        }
+
+        function keyUp(e) {
+             if (
+                e.key === 'ArrowRight' ||
+                e.key === 'Right' ||
+                e.key === 'ArrowLeft' ||
+                e.key === 'Left'
+            ) {
+                player.dx = 0;
+            }
+        }
+
+        document.addEventListener('keydown', keyDown);
+        document.addEventListener('keyup', keyUp);
+
+        // Fait apparaître une nouvelle lettre toutes les 2 secondes
+        setInterval(createLetter, 2000);
+
+        // Lancer le jeu
+        update();
+    </script>
+</body>
+</html>
